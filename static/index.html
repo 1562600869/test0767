@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>积分兑换商城</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#f0f2f5;color:#333;min-height:100vh}
+.header{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;padding:20px 32px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.header h1{font-size:22px;font-weight:600}
+.header .subtitle{font-size:13px;opacity:.85;margin-top:4px}
+.tabs{background:#fff;padding:0 24px;display:flex;border-bottom:1px solid #e8e8e8;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.tab{padding:14px 22px;cursor:pointer;font-size:14px;color:#666;border-bottom:2px solid transparent;transition:all .2s;user-select:none}
+.tab:hover{color:#667eea}
+.tab.active{color:#667eea;border-bottom-color:#667eea;font-weight:500}
+.container{max-width:1100px;margin:24px auto;padding:0 24px}
+.card{background:#fff;border-radius:8px;padding:24px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:20px}
+.card-title{font-size:16px;font-weight:600;margin-bottom:16px;color:#333;display:flex;align-items:center;justify-content:space-between}
+.btn{display:inline-block;padding:8px 18px;border:none;border-radius:6px;cursor:pointer;font-size:13px;transition:all .2s;font-weight:500}
+.btn-primary{background:#667eea;color:#fff}.btn-primary:hover{background:#5a6fd6}
+.btn-success{background:#52c41a;color:#fff}.btn-success:hover{background:#45a817}
+.btn-danger{background:#ff4d4f;color:#fff}.btn-danger:hover{background:#e04345}
+.btn-warning{background:#faad14;color:#fff}.btn-warning:hover{background:#d9950f}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-outline{background:transparent;border:1px solid #d9d9d9;color:#666}.btn-outline:hover{border-color:#667eea;color:#667eea}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#fafafa;padding:10px 12px;text-align:left;font-weight:600;color:#555;border-bottom:2px solid #e8e8e8}
+td{padding:10px 12px;border-bottom:1px solid #f0f0f0}
+tr:hover td{background:#fafbff}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;color:#555;margin-bottom:5px;font-weight:500}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:8px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px;transition:border .2s;outline:none}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:#667eea;box-shadow:0 0 0 2px rgba(102,126,234,.15)}
+.form-row{display:flex;gap:14px;flex-wrap:wrap}
+.form-row .form-group{flex:1;min-width:180px}
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:1000;justify-content:center;align-items:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:10px;padding:28px;width:460px;max-width:92vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.modal h3{font-size:17px;margin-bottom:20px;font-weight:600}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500}
+.badge-green{background:#f6ffed;color:#52c41a;border:1px solid #b7eb8f}
+.badge-blue{background:#e6f7ff;color:#1890ff;border:1px solid #91d5ff}
+.badge-red{background:#fff2f0;color:#ff4d4f;border:1px solid #ffccc7}
+.badge-orange{background:#fff7e6;color:#fa8c16;border:1px solid #ffd591}
+.gift-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.gift-card{border:1px solid #e8e8e8;border-radius:8px;overflow:hidden;transition:all .2s;cursor:default}
+.gift-card:hover{box-shadow:0 4px 12px rgba(0,0,0,.1);transform:translateY(-2px)}
+.gift-card img{width:100%;height:140px;object-fit:cover;background:#f5f5f5}
+.gift-card .info{padding:12px}
+.gift-card .info h4{font-size:14px;margin-bottom:6px}
+.gift-card .info .meta{font-size:12px;color:#888;display:flex;justify-content:space-between;align-items:center}
+.gift-card .info .points{color:#fa8c16;font-weight:600;font-size:14px}
+.gift-card .info .stock{font-size:12px}
+.empty-state{text-align:center;padding:40px;color:#999;font-size:14px}
+.toast{position:fixed;top:20px;right:20px;padding:12px 20px;border-radius:8px;color:#fff;font-size:13px;z-index:2000;transform:translateX(120%);transition:transform .3s;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.toast.show{transform:translateX(0)}
+.toast-success{background:#52c41a}
+.toast-error{background:#ff4d4f}
+.search-bar{display:flex;gap:10px;margin-bottom:16px;align-items:center}
+.search-bar input{padding:7px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px;width:200px;outline:none}
+.search-bar input:focus{border-color:#667eea}
+.stat-cards{display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.stat-card{flex:1;min-width:150px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border-radius:8px;padding:16px 20px}
+.stat-card .label{font-size:12px;opacity:.85}
+.stat-card .value{font-size:28px;font-weight:700;margin-top:4px}
+.page{display:none}
+.page.active{display:block}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🎁 积分兑换商城</h1>
+    <div class="subtitle">员工积分管理与礼品兑换平台</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-page="employees">员工管理</div>
+  <div class="tab" data-page="gifts">礼品管理</div>
+  <div class="tab" data-page="recharge">积分充值</div>
+  <div class="tab" data-page="exchange">兑换礼品</div>
+  <div class="tab" data-page="records">兑换记录</div>
+  <div class="tab" data-page="transactions">积分流水</div>
+</div>
+
+<div class="container">
+
+  <!-- 员工管理 -->
+  <div id="page-employees" class="page active">
+    <div class="card">
+      <div class="card-title">员工列表 <button class="btn btn-primary" onclick="showAddEmployee()">+ 添加员工</button></div>
+      <table>
+        <thead><tr><th>ID</th><th>工号</th><th>姓名</th><th>当前积分</th><th>操作</th></tr></thead>
+        <tbody id="employee-tbody"></tbody>
+      </table>
+      <div id="employee-empty" class="empty-state" style="display:none">暂无员工数据</div>
+    </div>
+  </div>
+
+  <!-- 礼品管理 -->
+  <div id="page-gifts" class="page">
+    <div class="card">
+      <div class="card-title">礼品列表 <button class="btn btn-primary" onclick="showAddGift()">+ 添加礼品</button></div>
+      <div id="gift-grid" class="gift-grid"></div>
+      <div id="gift-empty" class="empty-state" style="display:none">暂无礼品数据</div>
+    </div>
+  </div>
+
+  <!-- 积分充值 -->
+  <div id="page-recharge" class="page">
+    <div class="card">
+      <div class="card-title">积分充值</div>
+      <div class="form-row">
+        <div class="form-group"><label>选择员工</label><select id="recharge-emp"><option value="">-- 请选择 --</option></select></div>
+        <div class="form-group"><label>充值积分</label><input type="number" id="recharge-amount" min="1" placeholder="请输入充值积分数"></div>
+      </div>
+      <div class="form-group"><label>充值原因</label><input type="text" id="recharge-reason" placeholder="请输入充值原因"></div>
+      <div style="text-align:right;margin-top:10px"><button class="btn btn-success" onclick="doRecharge()">确认充值</button></div>
+    </div>
+  </div>
+
+  <!-- 兑换礼品 -->
+  <div id="page-exchange" class="page">
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">选择员工</div>
+      <div class="form-group"><label>当前兑换员工</label><select id="exchange-emp" onchange="onExchangeEmpChange()"><option value="">-- 请选择 --</option></select></div>
+      <div id="exchange-emp-info" style="font-size:13px;color:#888"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">可选礼品</div>
+      <div id="exchange-gift-grid" class="gift-grid"></div>
+      <div id="exchange-gift-empty" class="empty-state" style="display:none">暂无可兑换礼品</div>
+    </div>
+  </div>
+
+  <!-- 兑换记录 -->
+  <div id="page-records" class="page">
+    <div class="card">
+      <div class="card-title">兑换记录</div>
+      <table>
+        <thead><tr><th>时间</th><th>工号</th><th>员工</th><th>礼品</th><th>消耗积分</th></tr></thead>
+        <tbody id="record-tbody"></tbody>
+      </table>
+      <div id="record-empty" class="empty-state" style="display:none">暂无兑换记录</div>
+    </div>
+  </div>
+
+  <!-- 积分流水 -->
+  <div id="page-transactions" class="page">
+    <div class="card">
+      <div class="card-title">积分流水 <select id="txn-emp-filter" onchange="loadTransactions()" style="padding:6px 10px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px"><option value="">全部员工</option></select></div>
+      <table>
+        <thead><tr><th>时间</th><th>工号</th><th>员工</th><th>类型</th><th>积分变动</th><th>原因</th></tr></thead>
+        <tbody id="txn-tbody"></tbody>
+      </table>
+      <div id="txn-empty" class="empty-state" style="display:none">暂无流水记录</div>
+    </div>
+  </div>
+</div>
+
+<!-- 员工弹窗 -->
+<div id="modal-employee" class="modal-overlay">
+  <div class="modal">
+    <h3 id="modal-employee-title">添加员工</h3>
+    <input type="hidden" id="emp-edit-id">
+    <div class="form-row">
+      <div class="form-group"><label>工号</label><input type="text" id="emp-no" placeholder="请输入工号"></div>
+      <div class="form-group"><label>姓名</label><input type="text" id="emp-name" placeholder="请输入姓名"></div>
+    </div>
+    <div class="form-group" id="emp-points-group"><label>初始积分</label><input type="number" id="emp-points" min="0" value="0"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('modal-employee')">取消</button>
+      <button class="btn btn-primary" onclick="saveEmployee()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 礼品弹窗 -->
+<div id="modal-gift" class="modal-overlay">
+  <div class="modal">
+    <h3 id="modal-gift-title">添加礼品</h3>
+    <input type="hidden" id="gift-edit-id">
+    <div class="form-group"><label>礼品名称</label><input type="text" id="gift-name" placeholder="请输入礼品名称"></div>
+    <div class="form-row">
+      <div class="form-group"><label>所需积分</label><input type="number" id="gift-points" min="1" placeholder="请输入所需积分"></div>
+      <div class="form-group"><label>库存数量</label><input type="number" id="gift-stock" min="0" placeholder="请输入库存数量"></div>
+    </div>
+    <div class="form-group"><label>图片URL（可选）</label><input type="text" id="gift-image" placeholder="请输入图片URL"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('modal-gift')">取消</button>
+      <button class="btn btn-primary" onclick="saveGift()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 兑换确认弹窗 -->
+<div id="modal-exchange-confirm" class="modal-overlay">
+  <div class="modal">
+    <h3>确认兑换</h3>
+    <div id="exchange-confirm-info" style="font-size:14px;line-height:1.8"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('modal-exchange-confirm')">取消</button>
+      <button class="btn btn-success" onclick="confirmExchange()">确认兑换</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+var _employees = [];
+var _gifts = [];
+var _pendingExchange = {};
+
+function api(method, path, body) {
+  var opts = {method: method, headers: {'Content-Type': 'application/json'}};
+  if (body) opts.body = JSON.stringify(body);
+  return fetch(path, opts).then(function(r) { return r.json(); });
+}
+
+function toast(msg, type) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast toast-' + (type || 'success') + ' show';
+  setTimeout(function() { el.className = 'toast'; }, 2500);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.tab').forEach(function(t) {
+    t.classList.toggle('active', t.getAttribute('data-page') === page);
+  });
+  if (page === 'employees') loadEmployees();
+  if (page === 'gifts') loadGifts();
+  if (page === 'recharge') loadRechargePage();
+  if (page === 'exchange') loadExchangePage();
+  if (page === 'records') loadRecords();
+  if (page === 'transactions') loadTransactions();
+}
+
+document.querySelectorAll('.tab').forEach(function(t) {
+  t.addEventListener('click', function() { switchPage(this.getAttribute('data-page')); });
+});
+
+// ---- Employees ----
+function loadEmployees() {
+  api('GET', '/api/employees').then(function(d) {
+    _employees = d.employees || [];
+    var tbody = document.getElementById('employee-tbody');
+    var empty = document.getElementById('employee-empty');
+    if (_employees.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = '';
+      return;
+    }
+    empty.style.display = 'none';
+    tbody.innerHTML = _employees.map(function(e) {
+      return '<tr><td>' + e.id + '</td><td>' + esc(e.emp_no) + '</td><td>' + esc(e.name) +
+        '</td><td><span class="badge badge-orange">' + e.points + '</span></td>' +
+        '<td><button class="btn btn-sm btn-outline" onclick="showEditEmployee(' + e.id + ')">编辑</button> ' +
+        '<button class="btn btn-sm btn-danger" onclick="deleteEmployee(' + e.id + ')">删除</button></td></tr>';
+    }).join('');
+  });
+}
+
+function showAddEmployee() {
+  document.getElementById('modal-employee-title').textContent = '添加员工';
+  document.getElementById('emp-edit-id').value = '';
+  document.getElementById('emp-no').value = '';
+  document.getElementById('emp-name').value = '';
+  document.getElementById('emp-points').value = '0';
+  document.getElementById('emp-points-group').style.display = '';
+  document.getElementById('modal-employee').classList.add('show');
+}
+
+function showEditEmployee(id) {
+  var emp = _employees.find(function(e) { return e.id === id; });
+  if (!emp) return;
+  document.getElementById('modal-employee-title').textContent = '编辑员工';
+  document.getElementById('emp-edit-id').value = emp.id;
+  document.getElementById('emp-no').value = emp.emp_no;
+  document.getElementById('emp-name').value = emp.name;
+  document.getElementById('emp-points').value = emp.points;
+  document.getElementById('emp-points-group').style.display = 'none';
+  document.getElementById('modal-employee').classList.add('show');
+}
+
+function saveEmployee() {
+  var editId = document.getElementById('emp-edit-id').value;
+  var data = {
+    emp_no: document.getElementById('emp-no').value.trim(),
+    name: document.getElementById('emp-name').value.trim(),
+  };
+  if (!data.emp_no || !data.name) { toast('工号和姓名不能为空', 'error'); return; }
+  if (editId) {
+    api('PUT', '/api/employees/' + editId, data).then(function(r) {
+      if (r.error) { toast(r.error, 'error'); return; }
+      toast('员工更新成功');
+      closeModal('modal-employee');
+      loadEmployees();
+    });
+  } else {
+    data.points = parseInt(document.getElementById('emp-points').value) || 0;
+    api('POST', '/api/employees', data).then(function(r) {
+      if (r.error) { toast(r.error, 'error'); return; }
+      toast('员工添加成功');
+      closeModal('modal-employee');
+      loadEmployees();
+    });
+  }
+}
+
+function deleteEmployee(id) {
+  if (!confirm('确定删除该员工吗？')) return;
+  api('DELETE', '/api/employees/' + id).then(function() {
+    toast('员工已删除');
+    loadEmployees();
+  });
+}
+
+// ---- Gifts ----
+function loadGifts() {
+  api('GET', '/api/gifts').then(function(d) {
+    _gifts = d.gifts || [];
+    var grid = document.getElementById('gift-grid');
+    var empty = document.getElementById('gift-empty');
+    if (_gifts.length === 0) {
+      grid.innerHTML = '';
+      empty.style.display = '';
+      return;
+    }
+    empty.style.display = 'none';
+    grid.innerHTML = _gifts.map(function(g) {
+      var img = g.image_url ? '<img src="' + esc(g.image_url) + '" alt="' + esc(g.name) + '" onerror="this.style.display=\'none\'">' : '<div style="height:140px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;color:#ccc;font-size:40px">🎁</div>';
+      return '<div class="gift-card">' + img +
+        '<div class="info"><h4>' + esc(g.name) + '</h4>' +
+        '<div class="meta"><span class="points">' + g.required_points + ' 积分</span>' +
+        '<span class="stock">' + (g.stock > 0 ? '库存 ' + g.stock : '<span style="color:#ff4d4f">已售罄</span>') + '</span></div>' +
+        '<div style="margin-top:8px;display:flex;gap:6px">' +
+        '<button class="btn btn-sm btn-outline" onclick="showEditGift(' + g.id + ')">编辑</button>' +
+        '<button class="btn btn-sm btn-danger" onclick="deleteGift(' + g.id + ')">删除</button>' +
+        '</div></div></div>';
+    }).join('');
+  });
+}
+
+function showAddGift() {
+  document.getElementById('modal-gift-title').textContent = '添加礼品';
+  document.getElementById('gift-edit-id').value = '';
+  document.getElementById('gift-name').value = '';
+  document.getElementById('gift-points').value = '';
+  document.getElementById('gift-stock').value = '';
+  document.getElementById('gift-image').value = '';
+  document.getElementById('modal-gift').classList.add('show');
+}
+
+function showEditGift(id) {
+  var gift = _gifts.find(function(g) { return g.id === id; });
+  if (!gift) return;
+  document.getElementById('modal-gift-title').textContent = '编辑礼品';
+  document.getElementById('gift-edit-id').value = gift.id;
+  document.getElementById('gift-name').value = gift.name;
+  document.getElementById('gift-points').value = gift.required_points;
+  document.getElementById('gift-stock').value = gift.stock;
+  document.getElementById('gift-image').value = gift.image_url || '';
+  document.getElementById('modal-gift').classList.add('show');
+}
+
+function saveGift() {
+  var editId = document.getElementById('gift-edit-id').value;
+  var data = {
+    name: document.getElementById('gift-name').value.trim(),
+    required_points: parseInt(document.getElementById('gift-points').value) || 0,
+    stock: parseInt(document.getElementById('gift-stock').value) || 0,
+    image_url: document.getElementById('gift-image').value.trim(),
+  };
+  if (!data.name) { toast('礼品名不能为空', 'error'); return; }
+  if (editId) {
+    api('PUT', '/api/gifts/' + editId, data).then(function(r) {
+      if (r.error) { toast(r.error, 'error'); return; }
+      toast('礼品更新成功');
+      closeModal('modal-gift');
+      loadGifts();
+    });
+  } else {
+    api('POST', '/api/gifts', data).then(function(r) {
+      if (r.error) { toast(r.error, 'error'); return; }
+      toast('礼品添加成功');
+      closeModal('modal-gift');
+      loadGifts();
+    });
+  }
+}
+
+function deleteGift(id) {
+  if (!confirm('确定删除该礼品吗？')) return;
+  api('DELETE', '/api/gifts/' + id).then(function() {
+    toast('礼品已删除');
+    loadGifts();
+  });
+}
+
+// ---- Recharge ----
+function loadRechargePage() {
+  api('GET', '/api/employees').then(function(d) {
+    _employees = d.employees || [];
+    var sel = document.getElementById('recharge-emp');
+    sel.innerHTML = '<option value="">-- 请选择 --</option>' +
+      _employees.map(function(e) { return '<option value="' + e.id + '">' + esc(e.emp_no) + ' - ' + esc(e.name) + ' (积分: ' + e.points + ')</option>'; }).join('');
+  });
+}
+
+function doRecharge() {
+  var data = {
+    employee_id: parseInt(document.getElementById('recharge-emp').value) || 0,
+    amount: parseInt(document.getElementById('recharge-amount').value) || 0,
+    reason: document.getElementById('recharge-reason').value.trim(),
+  };
+  if (!data.employee_id) { toast('请选择员工', 'error'); return; }
+  if (data.amount <= 0 || document.getElementById('recharge-amount').value !== String(data.amount)) { toast('充值积分必须为正整数', 'error'); return; }
+  if (!data.reason) { toast('请填写充值原因', 'error'); return; }
+  api('POST', '/api/recharge', data).then(function(r) {
+    if (r.error) { toast(r.error, 'error'); return; }
+    toast('充值成功');
+    document.getElementById('recharge-amount').value = '';
+    document.getElementById('recharge-reason').value = '';
+    loadRechargePage();
+  });
+}
+
+// ---- Exchange ----
+function loadExchangePage() {
+  api('GET', '/api/employees').then(function(d) {
+    _employees = d.employees || [];
+    var sel = document.getElementById('exchange-emp');
+    sel.innerHTML = '<option value="">-- 请选择 --</option>' +
+      _employees.map(function(e) { return '<option value="' + e.id + '">' + esc(e.emp_no) + ' - ' + esc(e.name) + '</option>'; }).join('');
+    onExchangeEmpChange();
+  });
+  loadExchangeGifts();
+}
+
+function onExchangeEmpChange() {
+  var empId = parseInt(document.getElementById('exchange-emp').value) || 0;
+  var info = document.getElementById('exchange-emp-info');
+  if (!empId) { info.innerHTML = ''; return; }
+  var emp = _employees.find(function(e) { return e.id === empId; });
+  if (emp) info.innerHTML = '当前积分: <b style="color:#fa8c16">' + emp.points + '</b>';
+}
+
+function loadExchangeGifts() {
+  api('GET', '/api/gifts').then(function(d) {
+    _gifts = d.gifts || [];
+    var grid = document.getElementById('exchange-gift-grid');
+    var empty = document.getElementById('exchange-gift-empty');
+    var available = _gifts.filter(function(g) { return g.stock > 0; });
+    if (available.length === 0) {
+      grid.innerHTML = '';
+      empty.style.display = '';
+      return;
+    }
+    empty.style.display = 'none';
+    grid.innerHTML = available.map(function(g) {
+      var img = g.image_url ? '<img src="' + esc(g.image_url) + '" alt="' + esc(g.name) + '" onerror="this.style.display=\'none\'">' : '<div style="height:140px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;color:#ccc;font-size:40px">🎁</div>';
+      return '<div class="gift-card">' + img +
+        '<div class="info"><h4>' + esc(g.name) + '</h4>' +
+        '<div class="meta"><span class="points">' + g.required_points + ' 积分</span>' +
+        '<span class="stock">库存 ' + g.stock + '</span></div>' +
+        '<div style="margin-top:8px"><button class="btn btn-sm btn-success" onclick="showExchangeConfirm(' + g.id + ')">兑换</button></div>' +
+        '</div></div>';
+    }).join('');
+  });
+}
+
+function showExchangeConfirm(giftId) {
+  var empId = parseInt(document.getElementById('exchange-emp').value) || 0;
+  if (!empId) { toast('请先选择员工', 'error'); return; }
+  var emp = _employees.find(function(e) { return e.id === empId; });
+  var gift = _gifts.find(function(g) { return g.id === giftId; });
+  if (!emp || !gift) return;
+  _pendingExchange = {employee_id: empId, gift_id: giftId};
+  var canAfford = emp.points >= gift.required_points;
+  document.getElementById('exchange-confirm-info').innerHTML =
+    '<div>员工: <b>' + esc(emp.name) + '</b>（当前积分: ' + emp.points + '）</div>' +
+    '<div>礼品: <b>' + esc(gift.name) + '</b>（所需积分: ' + gift.required_points + '）</div>' +
+    '<div>兑换后积分: <b style="color:' + (canAfford ? '#52c41a' : '#ff4d4f') + '">' + (emp.points - gift.required_points) + '</b></div>' +
+    (canAfford ? '' : '<div style="color:#ff4d4f;margin-top:6px">⚠️ 积分不足，无法兑换</div>');
+  document.getElementById('modal-exchange-confirm').classList.add('show');
+}
+
+function confirmExchange() {
+  if (!_pendingExchange.employee_id || !_pendingExchange.gift_id) return;
+  api('POST', '/api/exchange', _pendingExchange).then(function(r) {
+    if (r.error) { toast(r.error, 'error'); return; }
+    toast('兑换成功！');
+    closeModal('modal-exchange-confirm');
+    loadExchangePage();
+  });
+}
+
+// ---- Records ----
+function loadRecords() {
+  api('GET', '/api/exchanges').then(function(d) {
+    var rows = d.exchanges || [];
+    var tbody = document.getElementById('record-tbody');
+    var empty = document.getElementById('record-empty');
+    if (rows.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = '';
+      return;
+    }
+    empty.style.display = 'none';
+    tbody.innerHTML = rows.map(function(r) {
+      return '<tr><td>' + esc(r.created_at) + '</td><td>' + esc(r.emp_no) + '</td><td>' + esc(r.emp_name) +
+        '</td><td>' + esc(r.gift_name) + '</td><td><span class="badge badge-red">-' + r.required_points + '</span></td></tr>';
+    }).join('');
+  });
+}
+
+// ---- Transactions ----
+function loadTransactions() {
+  api('GET', '/api/employees').then(function(d) {
+    _employees = d.employees || [];
+    var sel = document.getElementById('txn-emp-filter');
+    var current = sel.value;
+    sel.innerHTML = '<option value="">全部员工</option>' +
+      _employees.map(function(e) { return '<option value="' + e.id + '">' + esc(e.emp_no) + ' - ' + esc(e.name) + '</option>'; }).join('');
+    sel.value = current;
+
+    var url = '/api/transactions';
+    if (sel.value) url += '?employee_id=' + sel.value;
+    api('GET', url).then(function(d) {
+      var rows = d.transactions || [];
+      var tbody = document.getElementById('txn-tbody');
+      var empty = document.getElementById('txn-empty');
+      if (rows.length === 0) {
+        tbody.innerHTML = '';
+        empty.style.display = '';
+        return;
+      }
+      empty.style.display = 'none';
+      tbody.innerHTML = rows.map(function(r) {
+        var typeBadge = r.type === 'recharge' ? '<span class="badge badge-green">充值</span>' : '<span class="badge badge-red">兑换</span>';
+        var amountStr = r.amount > 0 ? '<span style="color:#52c41a">+' + r.amount + '</span>' : '<span style="color:#ff4d4f">' + r.amount + '</span>';
+        return '<tr><td>' + esc(r.created_at) + '</td><td>' + esc(r.emp_no || '') + '</td><td>' + esc(r.emp_name || '') +
+          '</td><td>' + typeBadge + '</td><td>' + amountStr + '</td><td>' + esc(r.reason) + '</td></tr>';
+      }).join('');
+    });
+  });
+}
+
+function esc(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+loadEmployees();
+</script>
+</body>
+</html>
